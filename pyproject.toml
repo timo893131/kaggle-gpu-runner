@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kaggle-gpu-runner"
+version = "0.1.0"
+description = "Run staged, resumable GPU jobs on free Kaggle notebooks from the command line"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["kaggle>=2.2", "six"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+kgrun = "kgrun.cli:main"
+
+[tool.setuptools]
+packages = ["kgrun"]
+
+[tool.setuptools.package-data]
+kgrun = ["runner_template.py"]

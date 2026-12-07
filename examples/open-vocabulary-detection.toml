@@ -1,0 +1,36 @@
+# The Phase 2 run of Open-Vocabulary-Detection, expressed as a kgrun config.
+# A: split, zero-shot, calibration (~20 min) -> B and C in parallel (~2-3 h each) -> D (~10 min)
+[project]
+user = "timchen8931"
+repo = "https://github.com/timo893131/Open-Vocabulary-Detection.git"
+slug_prefix = "ovd-phase2"
+state_dir = "ovd_phase2"
+gpu = "NvidiaTeslaT4"
+internet = true
+budget_min = 650
+setup = [
+  "pip install -q -r requirements-colab.txt",
+  # SHEL5K is downloaded inside the session and cached in stage a's (private) output,
+  # outside the state folder; later stages unpack that cache instead of downloading again.
+  """mkdir -p /tmp/data && c=$(ls /kaggle/input/*/data_cache/shel5k.tar /kaggle/input/*/*/*/data_cache/shel5k.tar 2>/dev/null | head -1); \
+     if [ -n "$c" ]; then tar -xf "$c" -C /tmp/data; else python scripts/download_shel5k.py --out /tmp/data/shel5k && \
+     mkdir -p $KGRUN_WORKING/data_cache && tar -cf $KGRUN_WORKING/data_cache/shel5k.tar -C /tmp/data shel5k; fi""",
+]
+
+[stages.a]
+run = ["python scripts/run_jobs.py --group A --root $KGRUN_STATE --data /tmp/data/shel5k --work /tmp/work --budget-min $KGRUN_BUDGET_LEFT"]
+
+[stages.b]
+inputs = ["a"]
+run = ["python scripts/run_jobs.py --group B --root $KGRUN_STATE --data /tmp/data/shel5k --work /tmp/work --budget-min $KGRUN_BUDGET_LEFT"]
+
+[stages.c]
+inputs = ["a"]
+run = ["python scripts/run_jobs.py --group C --root $KGRUN_STATE --data /tmp/data/shel5k --work /tmp/work --budget-min $KGRUN_BUDGET_LEFT"]
+
+[stages.d]
+inputs = ["b"]
+run = [
+  "python scripts/run_jobs.py --group D --root $KGRUN_STATE --data /tmp/data/shel5k --work /tmp/work --budget-min $KGRUN_BUDGET_LEFT",
+  "python scripts/package_results.py --root $KGRUN_STATE --out $KGRUN_WORKING/ovd_results.zip",
+]
